@@ -1,0 +1,451 @@
+**************************************************************
+Here's the problem statement for the assignment
+**************************************************************
+You are working as a quantitative analyst in an investment firm. You are tasked with building a predictor for stock movements in the next 5 minutes. Using the minute-level and historical data, you need to predict at every minute whether that particular stock will trade up/down 5 minutes later.
+
+The features you will compute and use for your prediction along with raw data are given below:
+
+Feature Name	Based on data from...	Description
+rolling_avg_10	t-10 to t	Moving average of close price in last 10 mins
+volume_sum_10	t-10 to t	Total volume traded over last 10 min
+stock_name	Name of the stock	Name of the stock
+* where t is the time instant of the prediction.
+
+Predicted output should be 1 if that stock will close 5 minutes later at a stock price that is higher than now, and 0 if not.
+
+i.e., using the past 10 minutes of data, predict now about what would happen after 5 minutes. The prediction/target column can be created for the entire data as a separate column based on actual stock price values and used as ground truth for training and testing.
+
+The predictor should be trained in two iterations:
+
+For the first iteration, use v0 data.
+For the second iteration, use merged data of v0 and v1.
+In case of missing data, process the last 10 available data points.
+
+
+**************************************************************
+Here's the github repo ingest containing the dataset and related instructions
+**************************************************************
+
+Directory structure:
+└── oppe_data/
+    ├── README.md
+    ├── AI_USAGE_DOC_TEMPLATE.md
+    ├── data_processing_reference.ipynb
+    └── StockAnalyticaData/
+        ├── v0/
+        │   ├── AARTIIND__EQ__NSE__NSE__MINUTE.csv
+        │   └── ABCAPITAL__EQ__NSE__NSE__MINUTE.csv
+        └── v1/
+            ├── ABFRL__EQ__NSE__NSE__MINUTE.csv
+            ├── ADANIENT__EQ__NSE__NSE__MINUTE.csv
+            └── ADANIGAS__EQ__NSE__NSE__MINUTE.csv
+
+================================================
+File: README.md
+================================================
+# Stock Analytica 
+## Description 
+- NSE minute-level data for stocks. 
+- Data comprises opening price, highest price, closing price, traded volume for a stock at every minute in the period from 2018 to 2021.
+- Prioritise Building the MLOps pipeline, don’t spend much time in modelling efficiency
+
+## Instructions
+for the first iteration of the model (v0), use data in StockAnalyticaData/v0 data folder comprising of these stocks:
+- AARTIIND
+- ABCAPITAL
+
+For the second iteration of the model (v1), add StockAnalyticaData/v1 data to StockAnalyticaData/v0 -  the data from v1 data folder comprising of these stocks:
+- ABFRL
+- ADANIENT
+- ADANIGAS
+
+- refer to [data_processing_reference.ipynb](./data_processing_reference.ipynb)
+
+
+================================================
+File: AI_USAGE_DOC_TEMPLATE.md
+================================================
+# AI Usage Documentation
+
+## AI Tools Utilized and Conversation History
+> List all GenAI / LLM tools used during the exam  
+> Provide **public share links** to AI chats or attach conversation files if links are not available  
+
+- Tool Name
+    - Purpose :
+    - Shared Chat Link :
+    - Notes (optional) :
+
+*If a tool does not support link sharing, please specify and paste prompt-response logs in Section 3.*
+
+---
+
+## 3️⃣ Prompts and Responses Used
+> Include **all prompts** that contributed to solving the exam tasks
+
+> Include **all responses** in case of public share links are not available to share
+
+### Tool Name #1: ___________________
+- Prompt 1:
+    - Response Log:
+---
+
+### Tool Name #2: ___________________
+- Prompt 1:
+    - Response Log:
+
+
+================================================
+File: data_processing_reference.ipynb
+================================================
+# Jupyter notebook converted to Python script.
+
+"""
+# Data Processing Reference for a Single Stock - AARTIIND
+
+This notebook processes stock price data and creates the following features:
+- `rolling_avg_10`: 10-minute rolling average of close price
+- `volume_sum_10`: Total volume traded over last 10 minutes
+- `target`: Binary indicator if stock goes up (1) or down (0) in next 5 minutes
+"""
+
+import pandas as pd
+import numpy as np
+
+"""
+## 1. Load Data
+"""
+
+
+# Load data from file (for demonstration)
+df = pd.read_csv("./AARTIIND__EQ__NSE__NSE__MINUTE.csv")
+
+# For loading from file, use:
+# df = pd.read_csv('your_data.csv')
+
+print("Data loaded successfully!")
+print(f"Shape: {df.shape}")
+df.head()
+# Output:
+#   Data loaded successfully!
+
+#   Shape: (370458, 6)
+
+#                      timestamp   open   high    low  close  volume
+
+#   0  2017-01-02 09:15:00+05:30  340.0  340.0  340.0  340.0    11.0
+
+#   1  2017-01-02 09:16:00+05:30  340.0  340.0  340.0  340.0     0.0
+
+#   2  2017-01-02 09:17:00+05:30  340.0  340.0  340.0  340.0     0.0
+
+#   3  2017-01-02 09:18:00+05:30  340.0  343.7  340.0  343.7     1.0
+
+#   4  2017-01-02 09:19:00+05:30  343.7  343.7  343.7  343.7     1.0
+
+"""
+## 2. Data Preprocessing
+"""
+
+# Convert timestamp to datetime
+df['timestamp'] = pd.to_datetime(df['timestamp'])
+df['stock_name'] = "AARTIIND"
+
+# Sort by timestamp (important for time series operations)
+df = df.sort_values('timestamp').reset_index(drop=True)
+
+# Set timestamp as index for easier time-based operations
+df.set_index('timestamp', inplace=True)
+
+print("Data preprocessed!")
+print(f"Date range: {df.index.min()} to {df.index.max()}")
+df.head()
+# Output:
+#   Data preprocessed!
+
+#   Date range: 2017-01-02 09:15:00+05:30 to 2021-01-01 15:29:00+05:30
+
+#                               open   high    low  close  volume stock_name
+
+#   timestamp                                                               
+
+#   2017-01-02 09:15:00+05:30  340.0  340.0  340.0  340.0    11.0   AARTIIND
+
+#   2017-01-02 09:16:00+05:30  340.0  340.0  340.0  340.0     0.0   AARTIIND
+
+#   2017-01-02 09:17:00+05:30  340.0  340.0  340.0  340.0     0.0   AARTIIND
+
+#   2017-01-02 09:18:00+05:30  340.0  343.7  340.0  343.7     1.0   AARTIIND
+
+#   2017-01-02 09:19:00+05:30  343.7  343.7  343.7  343.7     1.0   AARTIIND
+
+# Fill missing values with prior values (forward fill)
+df.ffill(inplace=True)
+
+# Check for missing values after filling
+print("Missing values after filling:")
+print(df.isnull().sum())
+
+# Output:
+#   Missing values after filling:
+
+#   open          0
+
+#   high          0
+
+#   low           0
+
+#   close         0
+
+#   volume        0
+
+#   stock_name    0
+
+#   dtype: int64
+
+
+"""
+## 3. Feature Engineering
+"""
+
+# Feature 1: 10-minute rolling average of close price
+# Using window='10T' for 10 minutes
+df['rolling_avg_10'] = df['close'].rolling(window='10min', min_periods=1).mean()
+
+# Feature 2: Total volume traded over last 10 minutes
+df['volume_sum_10'] = df['volume'].rolling(window='10min', min_periods=1).sum()
+
+print("Rolling features created!")
+df[['close', 'volume', 'rolling_avg_10', 'volume_sum_10']].head(5)
+# Output:
+#   Rolling features created!
+
+#                              close  volume  rolling_avg_10  volume_sum_10
+
+#   timestamp                                                              
+
+#   2017-01-02 09:15:00+05:30  340.0    11.0         340.000           11.0
+
+#   2017-01-02 09:16:00+05:30  340.0     0.0         340.000           11.0
+
+#   2017-01-02 09:17:00+05:30  340.0     0.0         340.000           11.0
+
+#   2017-01-02 09:18:00+05:30  343.7     1.0         340.925           12.0
+
+#   2017-01-02 09:19:00+05:30  343.7     1.0         341.480           13.0
+
+# Remove rows where rolling_avg_10 or volume_sum_10 is NaN
+df.dropna(subset=['rolling_avg_10', 'volume_sum_10'], inplace=True)
+
+print("Removed rows with NaN in rolling_avg_10 or volume_sum_10.")
+print(f"New shape: {df.shape}")
+# Output:
+#   Removed rows with NaN in rolling_avg_10 or volume_sum_10.
+
+#   New shape: (370458, 8)
+
+
+# Feature 3: Target variable - does stock go up in next 5 minutes?
+# Shift close price backwards by 5 minutes to get future price
+df['close_5min_future'] = df['close'].shift(-5)
+
+# Create binary target: 1 if price goes up, 0 if it goes down or stays same
+df['target'] = (df['close_5min_future'] > df['close']).astype(int)
+
+print("Target variable created!")
+print(f"\nTarget distribution:")
+print(df['target'].value_counts())
+print(f"\nTarget ratio (up/total): {df['target'].mean():.2%}")
+
+# Output:
+#   Target variable created!
+
+#   
+
+#   Target distribution:
+
+#   target
+
+#   0    207960
+
+#   1    162498
+
+#   Name: count, dtype: int64
+
+#   
+
+#   Target ratio (up/total): 43.86%
+
+
+"""
+## 5. Final Dataset
+"""
+
+# Drop close_5min_future as its a signal to target variable
+df.drop(["close_5min_future"],axis=1,inplace=True)
+
+# Drop rows where target is NaN
+df_clean = df.dropna(subset=['target']).copy()
+
+# Take the last 20 observations for the test set
+test_df = df_clean.tail(20).copy()
+
+# Remove the test observations from the training set
+df_clean = df_clean.iloc[:-20].copy()
+
+
+print(f"\nTest dataset (last 20 observations):")
+print(f"Shape: {test_df.shape}")
+print(f"\nClean dataset (removed last 20 observations for test):")
+print(f"Shape: {df_clean.shape}")
+# Output:
+#   
+
+#   Test dataset (last 20 observations):
+
+#   Shape: (20, 9)
+
+#   
+
+#   Clean dataset (removed last 20 observations for test):
+
+#   Shape: (370438, 9)
+
+
+"""
+## 7. Export Processed Data
+"""
+
+# Save processed data to CSV
+output_file = 'train.csv'
+df_clean.to_csv(output_file)
+print(f"Processed data saved to: {output_file}")
+
+# Save the test dataset
+test_output_file = 'test.csv'
+test_df.to_csv(test_output_file)
+print(f"Test data saved to: {test_output_file}")
+
+# Display info about the saved files
+print(f"\nColumns in processed output file: {list(df_clean.columns)}")
+print(f"Total rows in processed data: {len(df_clean)}")
+print(f"\nColumns in test output file: {list(test_df.columns)}")
+print(f"Total rows in test data: {len(test_df)}")
+# Output:
+#   Processed data saved to: train.csv
+
+#   Test data saved to: test.csv
+
+#   
+
+#   Columns in processed output file: ['open', 'high', 'low', 'close', 'volume', 'stock_name', 'rolling_avg_10', 'volume_sum_10', 'target']
+
+#   Total rows in processed data: 370438
+
+#   
+
+#   Columns in test output file: ['open', 'high', 'low', 'close', 'volume', 'stock_name', 'rolling_avg_10', 'volume_sum_10', 'target']
+
+#   Total rows in test data: 20
+
+
+
+
+================================================
+File: StockAnalyticaData/v0/AARTIIND__EQ__NSE__NSE__MINUTE.csv
+================================================
+timestamp,open,high,low,close,volume
+2017-01-02 09:15:00+05:30,340.0,340.0,340.0,340.0,11.0
+2017-01-02 09:16:00+05:30,340.0,340.0,340.0,340.0,0.0
+2017-01-02 09:17:00+05:30,340.0,340.0,340.0,340.0,0.0
+2017-01-02 09:18:00+05:30,340.0,343.7,340.0,343.7,1.0
+2017-01-02 09:19:00+05:30,343.7,343.7,343.7,343.7,1.0
+2017-01-02 09:20:00+05:30,341.0,341.0,341.0,341.0,932.0
+...and much more data (it's just a sample)
+
+================================================
+File: StockAnalyticaData/v0/ABCAPITAL__EQ__NSE__NSE__MINUTE.csv
+================================================
+timestamp,open,high,low,close,volume
+2017-09-01 09:44:00+05:30,250.0,250.0,250.0,250.0,1734282.0
+2017-09-01 09:45:00+05:30,250.0,250.0,250.0,250.0,0.0
+2017-09-01 09:46:00+05:30,250.0,250.0,250.0,250.0,0.0
+2017-09-01 09:47:00+05:30,250.0,250.0,250.0,250.0,0.0
+2017-09-01 09:48:00+05:30,250.0,250.0,250.0,250.0,0.0
+2017-09-01 09:49:00+05:30,250.0,250.0,250.0,250.0,0.0
+2017-09-01 09:50:00+05:30,250.0,250.0,250.0,250.0,0.0
+...and much more data (it's just a sample)
+
+
+================================================
+File: StockAnalyticaData/v1/ABFRL__EQ__NSE__NSE__MINUTE.csv
+================================================
+timestamp,open,high,low,close,volume
+2017-01-02 09:15:00+05:30,138.5,138.65,138.5,138.5,450.0
+2017-01-02 09:16:00+05:30,138.5,138.5,138.2,138.2,152.0
+2017-01-02 09:17:00+05:30,138.2,138.25,138.2,138.25,150.0
+2017-01-02 09:18:00+05:30,138.25,138.4,138.2,138.2,193.0
+2017-01-02 09:19:00+05:30,138.05,138.1,138.0,138.0,694.0
+2017-01-02 09:20:00+05:30,138.0,138.0,137.55,137.55,166.0
+2017-01-02 09:21:00+05:30,137.55,137.55,137.55,137.55,500.0
+...and much more data (it's just a sample)
+
+
+================================================
+File: StockAnalyticaData/v1/ADANIENT__EQ__NSE__NSE__MINUTE.csv
+================================================
+timestamp,open,high,low,close,volume
+2017-01-02 09:15:00+05:30,77.75,77.75,77.4,77.45,63111.0
+2017-01-02 09:16:00+05:30,77.45,77.6,77.35,77.35,33705.0
+2017-01-02 09:17:00+05:30,77.3,77.45,77.2,77.25,31347.0
+2017-01-02 09:18:00+05:30,77.2,77.3,77.1,77.15,13325.0
+2017-01-02 09:19:00+05:30,77.15,77.3,77.1,77.3,34188.0
+2017-01-02 09:20:00+05:30,77.25,77.25,77.05,77.05,18157.0
+2017-01-02 09:21:00+05:30,77.0,77.2,77.0,77.2,26836.0
+...and much more data (it's just a sample)
+
+
+================================================
+File: StockAnalyticaData/v1/ADANIGAS__EQ__NSE__NSE__MINUTE.csv
+================================================
+timestamp,open,high,low,close,volume
+2018-11-05 09:44:00+05:30,72.0,72.0,72.0,72.0,266609.0
+2018-11-05 09:45:00+05:30,72.0,72.0,72.0,72.0,0.0
+2018-11-05 09:46:00+05:30,72.0,72.0,72.0,72.0,0.0
+2018-11-05 09:47:00+05:30,72.0,72.0,72.0,72.0,0.0
+2018-11-05 09:48:00+05:30,72.0,72.0,72.0,72.0,0.0
+2018-11-05 09:49:00+05:30,72.0,72.0,72.0,72.0,0.0
+2018-11-05 09:50:00+05:30,72.0,72.0,72.0,72.0,0.0
+...and much more data (it's just a sample)
+
+**************************************************************
+Here's the instructions and deliverables for the assignment
+**************************************************************
+Deliverables
+[Mandatory] Setup a private git repository for MLOps OPPE-1 with following repository name format <RollNumber_in_capital_case>_IITMBS_MLOPS_OPPE1 
+
+Example Repo name : 21F10005000_IITMBS_MLOPS_OPPE1
+
+(Important) Add IITMBSMLOps or da5014_1@study.iitm.ac.in as collaborator
+
+[3 mark] Set up Data versioning using DVC for the 2 versions of provided data 
+
+Configure Google Cloud Storage as Remote Storage Backend for DVC 
+
+[1 mark] Integrate and Utilize Feast Feature store for storing/serving features.
+
+[2 mark] Execute training and evaluation scripts producing valid predictions for 2 iterations of incremental data scenarios
+
+[2 mark] Integrate Hyperparameter tuning and experiment tracking using MLflow.
+
+Upload best model to MLFlow model registry 
+
+[2 mark] Configure CI on the main branch 
+
+to predict and generate metrics on test data 
+
+Fetch best model from MLFlow
+
+Test data needs to be fetched from DVC
+
+with at least 1 sanity test per feature and report generation using CML on GitHub.
